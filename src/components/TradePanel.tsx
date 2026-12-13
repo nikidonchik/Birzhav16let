@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { formatCoins, formatTokens, type Token } from '@/lib/types';
 
+const MIN_POOL_COINS = 10000;
+const MIN_POOL_TOKENS = 1000000;
+
 interface Props {
   token: Token;
   balance: number;
@@ -18,13 +21,26 @@ export default function TradePanel({ token, balance, ownedTokens, price, onTrade
   const num = parseFloat(amount.replace(',', '.'));
   const valid = !isNaN(num) && num > 0;
 
+  // Keep the pool at or above its starting size: coins only flow in on buy,
+  // and on sell the coin side can drop toward the floor — cap by what leaves
+  // at least MIN_POOL_COINS in the pool.
+  const maxSellTokens = (() => {
+    const k = Number(token.coin_reserve) * Number(token.token_reserve);
+    const minTokenReserve = k / (Number(token.coin_reserve) - (Number(token.coin_reserve) - MIN_POOL_COINS));
+    const byPool = Number(token.token_reserve) <= MIN_POOL_TOKENS ? Infinity : minTokenReserve;
+    return Math.min(ownedTokens, Math.max(0, byPool));
+  })();
+
+  const validSell = tab === 'sell' ? valid && num <= maxSellTokens : valid;
+  const canSellMore = maxSellTokens > 0;
+
   const estimate = tab === 'buy' ? (valid ? num / price : 0) : valid ? num * price : 0;
 
   const quick = (pct: number) => {
     if (tab === 'buy') {
       setAmount(((balance * pct) / 100).toFixed(2));
     } else {
-      setAmount(((ownedTokens * pct) / 100).toString());
+      setAmount((Math.min(ownedTokens, maxSellTokens) * (pct / 100)).toString());
     }
   };
 
@@ -62,9 +78,9 @@ export default function TradePanel({ token, balance, ownedTokens, price, onTrade
       </div>
 
       <div className="flex justify-between text-xs mb-2 px-1">
-        <span className="text-[#848E9C]">{buy ? 'Ваш баланс' : 'Доступно токенов'}</span>
+        <span className="text-[#848E9C]">{buy ? 'Ваш баланс' : 'Доступно к продаже'}</span>
         <span className="text-white font-semibold tabular-nums">
-          {buy ? `${formatCoins(balance)} Coins` : `${formatTokens(ownedTokens)} ${token.ticker}`}
+          {buy ? `${formatCoins(balance)} Coins` : `${formatTokens(Math.min(ownedTokens, maxSellTokens))} ${token.ticker}`}
         </span>
       </div>
 
@@ -102,6 +118,12 @@ export default function TradePanel({ token, balance, ownedTokens, price, onTrade
         </div>
       )}
 
+      {tab === 'sell' && !canSellMore && (
+        <p className="mt-3 text-xs text-amber-400 bg-amber-400/10 border border-amber-400/25 rounded-lg px-3 py-2">
+          Продажа недоступна: у токена достигнут минимальный резерв пула
+        </p>
+      )}
+
       {error && (
         <div className="mt-3 text-xs text-[#F6465D] bg-[#F6465D]/10 border border-[#F6465D]/25 rounded-lg px-3 py-2">
           {error}
@@ -110,7 +132,7 @@ export default function TradePanel({ token, balance, ownedTokens, price, onTrade
 
       <button
         onClick={submit}
-        disabled={!valid || busy}
+        disabled={!validSell || busy || (tab === 'sell' && !canSellMore)}
         className={`w-full mt-4 py-3.5 rounded-xl font-bold transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed ${
           buy
             ? 'bg-[#0ECB81] hover:bg-[#0fc582] text-black'

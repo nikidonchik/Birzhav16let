@@ -4,6 +4,9 @@ import { getGuestUser, getStartParam, getTelegramUser, initTelegram } from '@/li
 import type { Holding, LeaderRow, Profile, Token, Trade } from '@/lib/types';
 
 const START_BALANCE = 5000;
+const TOKEN_COST = 500;
+export const MIN_POOL_COINS = 10000;
+export const MIN_POOL_TOKENS = 1000000;
 
 export function useExchange() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -189,12 +192,15 @@ export function useExchange() {
         p_emoji: emoji,
       });
       if (error) return error.message;
+      // cost is deducted server-side; refresh the profile balance
+      const { data: fresh } = await supabase.from('profiles').select('*').eq('id', p.id).maybeSingle();
+      if (fresh) upsertProfile(fresh);
       await loadTokens();
       await loadHoldings(p.id);
       setSelectedId(data as string);
       return null;
     },
-    [loadTokens, loadHoldings]
+    [loadTokens, loadHoldings, upsertProfile]
   );
 
   const doTrade = useCallback(

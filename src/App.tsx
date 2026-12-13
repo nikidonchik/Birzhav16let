@@ -99,6 +99,12 @@ export default function App() {
         ) : (
           <LeadersScreen leaders={leaders} myId={profile?.id ?? null} />
         )}
+
+        {!selected && (
+          <p className="text-center text-[11px] text-[#5E6673] mt-8">
+            Симулятор биржи • Виртуальные монеты (без реальных денег)
+          </p>
+        )}
       </main>
 
       {!selected && (

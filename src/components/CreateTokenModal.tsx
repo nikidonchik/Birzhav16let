@@ -10,6 +10,8 @@ interface Props {
   onCreate: (name: string, ticker: string, emoji: string) => Promise<string | null>;
 }
 
+const COST = 500;
+
 export default function CreateTokenModal({ open, balance, onClose, onCreate }: Props) {
   const [name, setName] = useState('');
   const [ticker, setTicker] = useState('');
@@ -89,18 +91,18 @@ export default function CreateTokenModal({ open, balance, onClose, onCreate }: P
 
         <div className="flex items-center justify-between bg-[#0B0E11] rounded-xl px-4 py-3 mt-4 border border-[#2B3139]">
           <span className="text-xs text-[#848E9C]">Стоимость создания</span>
-          <span className="text-sm font-bold text-amber-400">100 Coins</span>
+          <span className="text-sm font-bold text-amber-400">{COST} Coins</span>
         </div>
 
-        {balance < 100 && <p className="text-xs text-[#F6465D] mt-3">Недостаточно Coins (нужно 100)</p>}
+        {balance < COST && <p className="text-xs text-[#F6465D] mt-3">Недостаточно Coins (нужно {COST})</p>}
         {error && <p className="text-xs text-[#F6465D] mt-3 bg-[#F6465D]/10 rounded-lg px-3 py-2">{error}</p>}
 
         <button
           onClick={submit}
-          disabled={!nameValid || !tickerValid || busy || balance < 100}
+          disabled={!nameValid || !tickerValid || busy || balance < COST}
           className="w-full mt-4 py-3.5 rounded-xl bg-[#0ECB81] hover:bg-[#0fc582] text-black font-bold transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          {busy ? 'Создаём…' : 'Создать за 100 Coins'}
+          {busy ? 'Создаём…' : `Создать за ${COST} Coins`}
         </button>
       </div>
     </div>
